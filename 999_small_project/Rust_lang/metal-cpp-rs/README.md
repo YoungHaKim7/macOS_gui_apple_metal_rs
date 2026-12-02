@@ -23,8 +23,8 @@
 - https://www.ebsai.co.kr/cdng/ai/cdngAiRunView.do?cnvrsListSn=69406
   - 국내 EBS가 만든 AI이숲에서 test
 
-프로젝트 제목: metal-cpp-rs  
-URL: https://github.com/YoungHaKim7/metal-cpp-rs
+- 프로젝트 제목: metal-cpp-rs  
+  - URL: https://github.com/YoungHaKim7/metal-cpp-rs
 
 
 목적: macOS/iOS 27 SDK 및 Metal 4 기반의 metal-cpp를 Rust로 구현, Objective-C ABI를 정확히 따르는 방식으로 C++ → Metal 통합을 위한 저수준 인터페이스 제공
@@ -33,24 +33,24 @@ URL: https://github.com/YoungHaKim7/metal-cpp-rs
 기술 스택: Rust + Objective-C 런타임 + Metal API (C++ 래퍼를 우회하는 저수준 접근)
 
 
-✅ 강점 및 긍정적인 점
+# ✅ 강점 및 긍정적인 점
 
 ABI-충실성 (ABI-faithful) 구현
 
-metal-cpp는 Objective-C 런타임 위에서 C++ 객체를 래핑하여 메시지 전달(objc_msgSend)을 통해 Metal API에 접근합니다.
+metal-cpp는 Objective-C 런타임 위에서 C++ 객체를 래핑하여 메시지 전달(`objc_msgSend`)을 통해 Metal API에 접근합니다.
 당신의 프로젝트가 이와 동일한 ABI 기반 접근을 Rust로 구현했다는 것은, 기존 C++/Objective-C 통합 흐름과 호환성을 보장한다는 점에서 매우 중요합니다.
 특히 metal-cpp가 인라인 코드로 동작하는 특성상, 이를 Rust에서 직접 링크할 수 없기 때문에, 정밀한 ABI 재현은 필수입니다.
 
 
 기존 Objective-C FFI 라이브러리 활용 가능성
 
-objc (예: objc) 또는 objc2 (예: objc2) crate는 Objective-C 런타임과의 통합을 위한 견고한 기반을 제공합니다.
+`objc` (예: objc) 또는 objc2 (예: objc2) crate는 Objective-C 런타임과의 통합을 위한 견고한 기반을 제공합니다.
 당신의 프로젝트가 이러한 도구를 사용한다면, 메시지 전달, ARC 관리, 클래스/프로토콜 로딩 등에 효과적입니다.
 
 
-저수준 접근으로 유연성 확보
+- 저수준 접근으로 유연성 확보
 
-metal-cpp는 내부적으로 MTL* 객체를 id<MTLDevice> 등으로 래핑하고, objc_msgSend로 메시지를 보냅니다.
+`metal-cpp`는 내부적으로 `MTL*` 객체를 `id<MTLDevice>` 등으로 래핑하고, `objc_msgSend`로 메시지를 보냅니다.
 Rust에서 이를 직접 구현함으로써, 래핑 오버헤드를 최소화하고, 성능에 민감한 그래픽/컴퓨트 코드에 적합할 수 있습니다.
 
 
@@ -68,12 +68,12 @@ API 표면의 일관성
 
 Objective-C 런타임은 자동 참조 카운팅(ARC)을 사용합니다.
 Rust의 소유권 모델과 Objective-C의 참조 카운팅은 충돌할 수 있으므로, 래핑된 객체에 대한 소유권 전이 규칙이 명확해야 합니다.
-예: Box<dyn objc::Object> 또는 NonNull<ObjCObject> 사용 여부, Retain/Release 호출 시점 관리.
+예: `Box<dyn objc::Object>` 또는 `NonNull<ObjCObject>` 사용 여부, `Retain`/`Release` 호출 시점 관리.
 
 
 메시지 전달 (objc_msgSend)의 안전성
 
-objc_msgSend는 동적으로 메서드를 호출하므로, 타입 안정성이 낮고, 잘못된 메서드 호출 시 런타임 오류 발생 가능.
+`objc_msgSend`는 동적으로 메서드를 호출하므로, 타입 안정성이 낮고, 잘못된 메서드 호출 시 런타임 오류 발생 가능.
 Rust에서 이를 안전하게 사용하기 위해 매개변수 검증, 타입 캐스팅, 메시지 존재 여부 확인이 필요합니다.
 가능하면, #[repr(C)] + extern "C" 바인딩을 objc_msgSend 대신 정적 디스패치로 처리하는 것이 성능 및 안정성 측면에서 유리할 수 있습니다.
 
@@ -104,9 +104,10 @@ metal-rust, gfx-rs/metal-rs, objc2, iron_oxide 등이 유사한 목적을 가집
 
 
 
-🔧 기술적 접근 제안
+### 🔧 기술적 접근 제안
 
-Objective-C 객체 래핑
+- Objective-C 객체 래핑
+```rs
 use objc2::objc;
 use objc2::runtime::Object;
 
@@ -120,18 +121,22 @@ impl MetalObject {
         unsafe { objc::msg_send(self.inner, sel, args) }
     }
 }
+```
 
-Metal API 바인딩 예시
+- Metal API 바인딩 예시
+```rs
 #[link(name = "Metal", kind = "framework")]
 extern "C" {
     pub fn MTLCreateSystemDefaultDevice() -> *mut MTLDevice;
 }
 
 pub type MTLDevice = *mut objc2::runtime::Object;
+```
 
-ARC 관리
+- ARC 관리
 
-objc2::runtime::retain, release를 사용하거나, Box<dyn objc::Object>과 유사하게 래퍼에서 자동 관리.
+
+`objc2::runtime::retain, releas`e를 사용하거나, `Box<dyn objc::Object>`과 유사하게 래퍼에서 자동 관리.
 
 
 
