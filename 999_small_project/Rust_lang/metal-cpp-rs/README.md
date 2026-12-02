@@ -138,19 +138,19 @@ objc2::runtime::retain, release를 사용하거나, Box<dyn objc::Object>과 유
 
 📚 참고 출처 (검색 결과 기반)
 
-metal_cpp_rs - RustURL: https://docs.rs/metal-cpp-rs/latest/metal_cpp_rs/→ 프로젝트 공식 문서, ABI-충실성 명시
+metal_cpp_rs - RustURL: https://docs.rs/metal-cpp-rs/latest/metal_cpp_rs/ → 프로젝트 공식 문서, ABI-충실성 명시
 
-GitHub - YoungHaKim7/metal-cpp-rsURL: https://github.com/YoungHaKim7/metal-cpp-rs→ 원본 코드 저장소, 기술 목표 명시
+GitHub - YoungHaKim7/metal-cpp-rsURL: https://github.com/YoungHaKim7/metal-cpp-rs → 원본 코드 저장소, 기술 목표 명시
 
-GitHub - madsmtm/objc2URL: https://github.com/madsmtm/objc2→ Objective-C 런타임과의 Rust 통합을 위한 강력한 도구
+GitHub - madsmtm/objc2URL: https://github.com/madsmtm/objc2 → Objective-C 런타임과의 Rust 통합을 위한 강력한 도구
 
-GitHub - YoungHaKim7/Metal-RustURL: https://github.com/YoungHaKim7/Metal-Rust→ 유사 프로젝트, API 일관성 강조
+GitHub - YoungHaKim7/Metal-RustURL: https://github.com/YoungHaKim7/Metal-Rust → 유사 프로젝트, API 일관성 강조
 
-metal-rust - crates.ioURL: https://crates.io/crates/metal-rust→ 안전한 Rust 인터페이스 제공, metal-cpp와 유사한 API 표면
+metal-rust - crates.ioURL: https://crates.io/crates/metal-rust → 안전한 Rust 인터페이스 제공, metal-cpp와 유사한 API 표면
 
-Interoperating Between Objective-C and Rust (Hacker News)URL: https://news.ycombinator.com/item?id=8675425→ Rust의 C interop 기반 Objective-C 통합 가능성 설명
+Interoperating Between Objective-C and Rust (Hacker News)URL: https://news.ycombinator.com/item?id=8675425 → Rust의 C interop 기반 Objective-C 통합 가능성 설명
 
-Cacao: Building macOS (and iOS) Apps in RustURL: https://rymc.io/blog/2021/cacao-rs-macos-ios-rust/→ objc crate 활용 사례
+Cacao: Building macOS (and iOS) Apps in RustURL: https://rymc.io/blog/2021/cacao-rs-macos-ios-rust/ → objc crate 활용 사례
 
 
 
