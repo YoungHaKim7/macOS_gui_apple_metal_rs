@@ -91,41 +91,41 @@ Metal 4에서 얻은 통찰을 실제 코드 구조로 바꾸는 방법
 ### 4. 공부 자료
 - 아래는 Metal 4를 공부할 때 중심이 되는 자료들입니다. 특히 Metal 4를 처음 깊이 들어간다면, 공식 발표 영상 → 공식 문서/리소스 → 단계별 튜토리얼/샘플 순으로 보는 것이 자연스럽습니다.
 
-- Discover Metal 4 - WWDC25Metal 4의 개요와 핵심 변화, 지원 기기, 명령 구조·리소스 관리 변화 등을 파악하기 좋은 공식 영상입니다.https://developer.apple.com/videos/play/wwdc2025/205/
+- Discover Metal 4 - WWDC25Metal 4의 개요와 핵심 변화, 지원 기기, 명령 구조·리소스 관리 변화 등을 파악하기 좋은 공식 영상입니다. - https://developer.apple.com/videos/play/wwdc2025/205/
 
-- Metal Overview - Apple DeveloperMetal의 역할, GPU 프로파일링/디버깅 도구, ML 연동, 명령 인코딩과 셰이더 컴파일 효율화 등 전체 방향을 확인할 수 있습니다.https://developer.apple.com/metal/
+- Metal Overview - Apple DeveloperMetal의 역할, GPU 프로파일링/디버깅 도구, ML 연동, 명령 인코딩과 셰이더 컴파일 효율화 등 전체 방향을 확인할 수 있습니다. - https://developer.apple.com/metal/
 
-- Metal 4 games - WWDC25게임 엔진 관점에서 Metal 4의 명령 인코딩 통일, 그래픽 리소스 관리 확대, 메모리 극대화 같은 실전적 변화를 이해하는 데 도움이 됩니다.https://developer.apple.com/videos/play/wwdc2025/254/
+- Metal 4 games - WWDC25게임 엔진 관점에서 Metal 4의 명령 인코딩 통일, 그래픽 리소스 관리 확대, 메모리 극대화 같은 실전적 변화를 이해하는 데 도움이 됩니다. - https://developer.apple.com/videos/play/wwdc2025/254/
 
-- Getting Started with Metal 4 – Metal by ExampleMetal 4의 핵심 변화를 입문 관점에서 정리한 글로, 처음부터 어떤 부분을 봐야 하는지 감을 잡는 데 유용합니다.https://metalbyexample.com/metal-4/
+- Getting Started with Metal 4 – Metal by ExampleMetal 4의 핵심 변화를 입문 관점에서 정리한 글로, 처음부터 어떤 부분을 봐야 하는지 감을 잡는 데 유용합니다. - https://metalbyexample.com/metal-4/
 
-- Metal Lab — Learn Metal 4 APIMetal 4 API를 beginner-friendly하게 단계별로 익힐 수 있는 튜토리얼 사이트입니다.https://metal-lab.dev/en/
+- Metal Lab — Learn Metal 4 APIMetal 4 API를 beginner-friendly하게 단계별로 익힐 수 있는 튜토리얼 사이트입니다. - https://metal-lab.dev/en/
 
-- Metal by Tutorials (Kodeco)초급부터 고급까지 Metal 프로그래밍을 체계적으로 다루는 책/자료로, 렌더링 파이프라인, 조명, 텍스처, 최적화, 멀티스레드, 메모리 동기화 같은 주제를 포함합니다.https://www.kodeco.com/books/metal-by-tutorials/v4.0
+- Metal by Tutorials (Kodeco)초급부터 고급까지 Metal 프로그래밍을 체계적으로 다루는 책/자료로, 렌더링 파이프라인, 조명, 텍스처, 최적화, 멀티스레드, 메모리 동기화 같은 주제를 포함합니다. - https://www.kodeco.com/books/metal-by-tutorials/v4.0
 
-- Metal by Tutorials 자료 프로젝트 (GitHub)책과 함께 보는 실습 프로젝트·자료가 모여 있는 저장소입니다.https://github.com/kodecocodes/met-materials
+- Metal by Tutorials 자료 프로젝트 (GitHub)책과 함께 보는 실습 프로젝트·자료가 모여 있는 저장소입니다. - https://github.com/kodecocodes/met-materials
 
-- MetalTutorial (GitHub)Metal Graphics/Compute API 기본과 metal-cpp 기반 C++ 연습을 다루는 튜토리얼 저장소입니다.https://github.com/wmarti/MetalTutorial
+- MetalTutorial (GitHub)Metal Graphics/Compute API 기본과 metal-cpp 기반 C++ 연습을 다루는 튜토리얼 저장소입니다. - https://github.com/wmarti/MetalTutorial
 
-- Metal | Apple Developer Documentation버퍼/텍스처 등 리소스 속성과 메모리 구성, API 세부 사항을 확인할 때 기준으로 삼는 공식 문서입니다.https://developer.apple.com/documentation/metal
+- Metal | Apple Developer Documentation버퍼/텍스처 등 리소스 속성과 메모리 구성, API 세부 사항을 확인할 때 기준으로 삼는 공식 문서입니다. - https://developer.apple.com/documentation/metal
 
-- Resources - Metal - Apple DeveloperMetal 학습에 활용할 수 있는 공식 리소스 모음으로, 샘플과 도구 방향을 함께 확인할 수 있습니다.https://developer.apple.com/metal/resources/
+- Resources - Metal - Apple DeveloperMetal 학습에 활용할 수 있는 공식 리소스 모음으로, 샘플과 도구 방향을 함께 확인할 수 있습니다. - https://developer.apple.com/metal/resources/
 
-- Metal 샘플 코드 및 AVCamFilter 관련 안내 (Apple Developer Forums)Metal과 AVFoundation 연동 같은 실전 예제, 입문용 샘플 코드 방향을 참고할 수 있습니다.https://developer.apple.com/forums/thread/650601
+- Metal 샘플 코드 및 AVCamFilter 관련 안내 (Apple Developer Forums)Metal과 AVFoundation 연동 같은 실전 예제, 입문용 샘플 코드 방향을 참고할 수 있습니다. - https://developer.apple.com/forums/thread/650601
 
 # 5. 마무리 조언
 - 100일 공부는 “모든 API를 외우는 것”보다 Metal 4가 왜 바뀌었는지, 그 변화가 실제 구현과 성능에 어떤 차이를 만드는지를 몸으로 익히는 데 초점을 두는 편이 좋습니다.처음에는 WWDC 영상으로 방향성을 잡고, Metal Lab이나 Metal by Example 같은 자료로 손에 익히고, 이후 Kodeco의 Metal by Tutorials나 공식 문서·샘플으로 깊이를 채우는 흐름이 무난합니다.마지막에는 작은 프로젝트 하나를 Metal 4로 완성하고, 프로파일링 결과까지 정리해 두면 공부 성과가 가장 선명하게 남습니다.
 
 - 참고 출처
 
-- Discover Metal 4 - WWDC25https://developer.apple.com/videos/play/wwdc2025/205/
-- Metal Overview - Apple Developerhttps://developer.apple.com/metal/
-- Explore Metal 4 games - WWDC25https://developer.apple.com/videos/play/wwdc2025/254/
+- Discover Metal 4 - WWDC25 - https://developer.apple.com/videos/play/wwdc2025/205/
+- Metal Overview - Apple Developer - https://developer.apple.com/metal/
+- Explore Metal 4 games - WWDC25 - https://developer.apple.com/videos/play/wwdc2025/254/
 - Getting Started with Metal 4 – Metal by Examplehttps://metalbyexample.com/metal-4/
-- Metal Lab — Learn Metal 4 APIhttps://metal-lab.dev/en/
-- Metal by Tutorials | Kodecohttps://www.kodeco.com/books/metal-by-tutorials/v4.0
-- GitHub - kodecocodes/met-materialshttps://github.com/kodecocodes/met-materials
-- GitHub - wmarti/MetalTutorialhttps://github.com/wmarti/MetalTutorial
-- Metal | Apple Developer Documentationhttps://developer.apple.com/documentation/metal
-- Resources - Metal - Apple Developerhttps://developer.apple.com/metal/resources/
-- Beginner Guides and Using Metal for the First Time | Apple Developer Forumshttps://developer.apple.com/forums/thread/650601
+- Metal Lab — Learn Metal 4 API - https://metal-lab.dev/en/
+- Metal by Tutorials | Kodeco - https://www.kodeco.com/books/metal-by-tutorials/v4.0
+- GitHub - kodecocodes/met-materials - https://github.com/kodecocodes/met-materials
+- GitHub - wmarti/MetalTutorial - https://github.com/wmarti/MetalTutorial
+- Metal | Apple Developer Documentation - https://developer.apple.com/documentation/metal
+- Resources - Metal - Apple Developer - https://developer.apple.com/metal/resources/
+- Beginner Guides and Using Metal for the First Time | Apple Developer Forums - https://developer.apple.com/forums/thread/650601
