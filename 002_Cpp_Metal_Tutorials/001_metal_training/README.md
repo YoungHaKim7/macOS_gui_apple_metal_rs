@@ -121,7 +121,7 @@ Metal 4에서 얻은 통찰을 실제 코드 구조로 바꾸는 방법
 - Discover Metal 4 - WWDC25 - https://developer.apple.com/videos/play/wwdc2025/205/
 - Metal Overview - Apple Developer - https://developer.apple.com/metal/
 - Explore Metal 4 games - WWDC25 - https://developer.apple.com/videos/play/wwdc2025/254/
-- Getting Started with Metal 4 – Metal by Examplehttps://metalbyexample.com/metal-4/
+- Getting Started with Metal 4 – Metal by Example - https://metalbyexample.com/metal-4/
 - Metal Lab — Learn Metal 4 API - https://metal-lab.dev/en/
 - Metal by Tutorials | Kodeco - https://www.kodeco.com/books/metal-by-tutorials/v4.0
 - GitHub - kodecocodes/met-materials - https://github.com/kodecocodes/met-materials
