@@ -163,11 +163,13 @@ Cacao: Building macOS (and iOS) Apps in RustURL: https://rymc.io/blog/2021/cacao
 당신의 metal-cpp-rs 프로젝트는 Apple의 Metal C++ 래퍼를 Rust로 ABI-충실하게 재현하려는 매우 도전적이고 의미 있는 시도입니다. metal-cpp가 내부적으로 Objective-C 런타임에 의존하는 만큼, Rust에서도 동일한 메시지 전달 메커니즘과 메모리 관리 전략을 정확히 구현하는 것이 핵심입니다.
 향후 방향 제안:
 
-objc2 또는 objc crate를 기반으로 안정적인 바인딩 작성
-ARC 호환 래퍼 설계 (예: MetalObject → Box<dyn objc::Object>)
-#[cfg(target_os = "macos")]로 플랫폼 제한 명시
-예제 프로젝트 제공 (예: 간단한 compute pass)
-Cargo.toml에 edition = "2021", target 설정 안내 포함
+- objc2 또는 objc crate를 기반으로 안정적인 바인딩 작성
+
+- ARC 호환 래퍼 설계 (예: `MetalObject` → `Box<dyn objc::Object>`)
+`#[cfg(target_os = "macos")]`로 플랫폼 제한 명시
+
+- 예제 프로젝트 제공 (예: 간단한 compute pass)
+`Cargo.toml`에 `edition = "2021"`, `target` 설정 안내 포함
 
 이 프로젝트는 Rust와 Apple Metal 생태계 간의 저수준 통합의 모범 사례가 될 잠재력이 있습니다. 계속 발전시키는 것을 응원합니다!
 
