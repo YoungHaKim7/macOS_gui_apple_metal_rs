@@ -1,3 +1,12 @@
+# 261203) **[OpenMono: 오픈 소스 고정폭 글꼴](<https://news.hada.io/topic?id=38249&utm_source=discord&utm_medium=bot&utm_campaign=5116>)**
+- **OpenMono**는 터미널과 편집기부터 앱, 웹, 그래픽까지 사용할 수 있는 무료 고정폭 글꼴로, Anomaly가 OpenCode를 위해 제작함  
+- **Iosevka를 바탕으로** 점이 있는 숫자 `0`, 세리프가 있는 `i`와 `l` 등 글자 모양을 골랐으며, 기본 글자 폭을 Iosevka보다 넓게 잡음  
+- **9가지 굵기와 5가지 너비**, 정자체와 이탤릭체로 총 90개 스타일을 제공하며, 각 스타일을 개별 TTF와 WOFF2 파일로 배포함  
+- 입력 문자의 셀 수를 유지하는 **코드 합자 55개**와 선택형 대체 글자 4개를 지원하며, 6개 문자 범주와 기호를 포함한…
+
+<hr />
+
+
 # The default system font on modern macOS is San Francisco  
 The default system font on modern macOS is San Francisco (SF Pro for general UI text and SF Mono for monospaced environments like code and terminals).
 - https://developer.apple.com/fonts/
