@@ -41,6 +41,10 @@ can call `appkit_class!` without imports — it only must be declared *first*
 
 ## Notes
 
+- Selector names must match Objective-C **verbatim** — there is no compiler
+  check. e.g. `NSEvent`'s property is `type` (not `eventType`, which is only
+  the *enum* name); sending a wrong selector raises an NSException, which
+  aborts the process with `Rust cannot catch foreign exceptions`.
 - The event loop is pumped by hand (`nextEventMatchingMask:untilDate:inMode:dequeue:`),
   so `finishLaunching` must be sent explicitly or the window never becomes key.
 - The programmatic window owns a single `alloc` reference; `releasedWhenClosed`

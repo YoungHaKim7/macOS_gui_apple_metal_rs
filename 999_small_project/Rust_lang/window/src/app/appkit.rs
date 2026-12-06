@@ -297,13 +297,20 @@ appkit_class!(
 impl NSEvent {
     /// `-[NSEvent type]` (`NSEventType`, an `NSUInteger`).
     ///
+    /// ⚠️ The Objective-C selector is `type` — there is no `eventType`
+    /// selector on `NSEvent` (the enum is *named* `NSEventType`, the property
+    /// is `type`). Sending `eventType` raises "unrecognized selector sent to
+    /// instance", which aborts the process with "Rust cannot catch foreign
+    /// exceptions". The wrapper is named `eventType` because `type` is a Rust
+    /// keyword.
+    ///
     /// # Safety
     /// Calls into the Objective-C runtime.
     pub unsafe fn eventType(&self) -> u64 {
-        unsafe { send::<u64>(self.as_raw(), ns_sel(c"eventType")) }
+        unsafe { send::<u64>(self.as_raw(), ns_sel(c"type")) }
     }
 
-    /// `-[NSEvent keyCode]` (`unsigned short`).
+    /// `-[NSEvent keyCode]` (`unsigned short` / `UInt16`).
     ///
     /// # Safety
     /// Calls into the Objective-C runtime.
