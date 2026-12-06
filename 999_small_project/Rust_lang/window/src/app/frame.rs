@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------------------
-// Types
+// The per-frame context and the first render pass (clear to red).
+// Pure Metal: builds a render pass on the drawable's texture, presents it.
 // ---------------------------------------------------------------------------
 
 use metal_cpp_rs::{
@@ -7,11 +8,15 @@ use metal_cpp_rs::{
         MTLClearColor, MTLCommandQueue, MTLDevice, MTLLoadAction, MTLRenderPassDescriptor,
         MTLStoreAction,
     },
-    objc_abi::Ref,
+    objc_abi::{Obj, Ref},
     quartz_core::CAMetalDrawable,
 };
 
 /// Per-frame context handed to the render closure.
+///
+// Several fields are not read by the first clear-to-red pass yet, but they
+// are the stable per-frame API every future render callback will use.
+#[allow(dead_code)]
 pub struct Frame {
     /// The Metal device.
     pub device: Ref<MTLDevice>,
@@ -28,15 +33,6 @@ pub struct Frame {
     pub time: f32,
     /// Seconds since the previous frame (clamped to 0.1).
     pub dt: f32,
-}
-
-/// `-contentsScale` on a `CALayer` (`CAMetalLayer` inherits it) — keep the
-/// layer's backing resolution in sync with the display scale.
-///
-/// # Safety
-/// Calls into the Objective-C runtime.
-unsafe fn set_layer_contents_scale(layer: Raw, scale: f64) {
-    send1::<f64, ()>(layer, ns_sel(c"setContentsScale:"), scale);
 }
 
 /// Per-frame callback: build a render pass that clears to red, then commit.

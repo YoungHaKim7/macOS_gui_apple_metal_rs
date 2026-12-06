@@ -1,21 +1,37 @@
+// ---------------------------------------------------------------------------
+// `App` — owns every long-lived object (Metal device/queue, CAMetalLayer,
+// NSWindow, NSApplication) and drives the hand-pumped event loop.
+//
+// Module map (divide and conquer):
+// - [`macros`]  — the `appkit_class!` macro + selector helper
+// - [`appkit`]  — hand-written AppKit/Foundation bindings + constants
+// - [`window`]  — window + Metal layer construction
+// - [`frame`]   — the per-frame context and the render callback
+// - [`layout`]  — geometry types (`NSRect` / `NSPoint`)
+// ---------------------------------------------------------------------------
+
 use std::time::Instant;
 
 use metal_cpp_rs::{
-    metal::{MTLCommandQueue, MTLDevice},
-    objc_abi::Strong,
-    quartz_core::CAMetalLayer,
+    foundation::NSString,
+    metal::{MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice},
+    objc_abi::{NSUInteger, Obj, Strong, autoreleasepool},
+    quartz_core::{CAMetalLayer, CGSize},
 };
 
-mod appkit;
-pub mod frame;
-mod layout;
+// `#[macro_use]` must come first: `macro_rules!` is textually scoped, so every
+// module declared below it can use `appkit_class!`.
 #[macro_use]
 pub mod macros;
 
-appkit_class!(
-    /// `NSWindow` — a titled, closable, resizable window.
-    NSWindow : "NSWindow";
-);
+pub mod appkit;
+pub mod frame;
+pub mod layout;
+pub mod window;
+
+use appkit::{ACTIVATION_POLICY_REGULAR, EVENT_KEY_DOWN, KEY_ESC, NSApplication, NSDate, NSWindow};
+use frame::Frame;
+use window::{attach_metal_layer, create_window};
 
 /// A macOS window with a Metal layer attached.
 pub struct App {
@@ -33,7 +49,7 @@ impl App {
     pub fn new(title: &str, width: f64, height: f64) -> App {
         // Load AppKit (and let metal-cpp-rs anchor QuartzCore + Metal) before
         // any Objective-C class lookup.
-        appkit_force_link();
+        appkit::appkit_force_link();
         metal_cpp_rs::quartz_core::quartz_core_force_link();
 
         unsafe {
@@ -54,45 +70,9 @@ impl App {
             // run, the window never becomes key and no keyboard input arrives.
             ns_app.finishLaunching();
 
-            // CAMetalLayer
-            let layer = CAMetalLayer::layer();
-            layer.setDevice(device.as_ref());
-            layer.setPixelFormat(MTLPixelFormat::PixelFormatBGRA8Unorm);
-            layer.setFramebufferOnly(true);
-            layer.setMaximumDrawableCount(3);
-
-            // NSWindow
-            let win_alloc = NSWindow::alloc();
-            let rect = NSRect {
-                origin: NSPoint { x: 0.0, y: 0.0 },
-                size: CGSize::Make(width, height),
-            };
-            let window = NSWindow::init_with_content_rect(
-                win_alloc,
-                rect,
-                WINDOW_STYLE_DEFAULT,
-                WINDOW_BACKING_BUFFERED,
-                false,
-            );
-            // The `Strong` owns the single +1 of alloc/init; a programmatically
-            // created window defaults to `releasedWhenClosed = YES`, which
-            // would make AppKit release a reference it does not own.
-            window.setReleasedWhenClosed(false);
-            window.setTitle(NSString::from_str(title).as_ref());
-
-            // Layer-hosting view: assign the layer first, then turn on layer
-            // backing (the order AppKit documents).
-            let content = window.contentView();
-            content.setLayer(layer.as_ref().as_raw());
-            content.setWantsLayer(true);
-
-            let bounds = content.bounds();
-            let scale = window.backingScaleFactor().max(1.0);
-            set_layer_contents_scale(layer.as_ref().as_raw(), scale);
-            layer.setDrawableSize(CGSize::Make(
-                bounds.size.width * scale,
-                bounds.size.height * scale,
-            ));
+            // NSWindow + CAMetalLayer
+            let window = create_window(title, width, height);
+            let layer = attach_metal_layer(&window, device.as_ref());
 
             ns_app.activateIgnoringOtherApps(true);
             window.makeKeyAndOrderFront(std::ptr::null_mut());
@@ -152,45 +132,62 @@ impl App {
         unsafe { self.ns_app.terminate(std::ptr::null_mut()) };
     }
 
+    /// Blocks briefly for the next event, then drains everything pending.
+    ///
+    /// # Safety
+    /// Calls into the Objective-C runtime.
     unsafe fn pump_events(&mut self) {
-        let mode_ns = NSString::from_str("kCFRunLoopDefaultMode");
-        // Block briefly for the next event, then drain everything pending.
-        let mut until = NSDate::dateWithTimeIntervalSinceNow(1.0 / 120.0);
-        loop {
-            let event = self.ns_app.nextEventMatchingMask_untilDate_inMode_dequeue(
-                NSUInteger::MAX,
-                until.as_ref().as_raw(),
-                mode_ns.as_ref().as_raw(),
-                true,
-            );
-            if event.is_nil() {
-                break;
+        unsafe {
+            let mode_ns = NSString::from_str("kCFRunLoopDefaultMode");
+            let mut until = NSDate::dateWithTimeIntervalSinceNow(1.0 / 120.0);
+            loop {
+                let event = self.ns_app.nextEventMatchingMask_untilDate_inMode_dequeue(
+                    NSUInteger::MAX,
+                    until.as_ref().as_raw(),
+                    mode_ns.as_ref().as_raw(),
+                    true,
+                );
+                if event.is_nil() {
+                    break;
+                }
+                if event.eventType() == EVENT_KEY_DOWN && event.keyCode() == KEY_ESC {
+                    self.running = false;
+                    break;
+                }
+                self.ns_app.sendEvent(event.as_ref());
+                until = NSDate::distantPast();
             }
-            if event.eventType() == EVENT_KEY_DOWN && event.keyCode() == KEY_ESC {
-                self.running = false;
-                break;
+            if self.running {
+                // Stop when the window is closed (not when merely miniaturized).
+                self.running = self.window.isVisible() || self.window.isMiniaturized();
             }
-            self.ns_app.sendEvent(event.as_ref());
-            until = NSDate::distantPast();
-        }
-        if self.running {
-            // Stop when the window is closed (not when merely miniaturized).
-            self.running = self.window.isVisible() || self.window.isMiniaturized();
         }
     }
 
+    /// Keeps the layer's drawable size in sync with the window size.
+    ///
+    /// # Safety
+    /// Calls into the Objective-C runtime.
     unsafe fn sync_size(&mut self) {
-        let content = self.window.contentView();
-        let bounds = content.bounds();
-        let scale = self.window.backingScaleFactor().max(1.0);
-        self.layer.setDrawableSize(CGSize::Make(
-            bounds.size.width * scale,
-            bounds.size.height * scale,
-        ));
+        unsafe {
+            let content = self.window.contentView();
+            let bounds = content.bounds();
+            let scale = self.window.backingScaleFactor().max(1.0);
+            self.layer.setDrawableSize(CGSize::Make(
+                bounds.size.width * scale,
+                bounds.size.height * scale,
+            ));
+        }
     }
 
+    /// The current drawable size in pixels (never zero).
+    ///
+    /// # Safety
+    /// Calls into the Objective-C runtime.
     unsafe fn drawable_size(&self) -> (u32, u32) {
-        let size = self.layer.drawableSize();
-        ((size.width as u32).max(1), (size.height as u32).max(1))
+        unsafe {
+            let size = self.layer.drawableSize();
+            ((size.width as u32).max(1), (size.height as u32).max(1))
+        }
     }
 }

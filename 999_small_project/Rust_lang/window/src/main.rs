@@ -1,10 +1,12 @@
-use crate::app::{
-    App, // frame::render_frame
-};
+//! Entry point: build the `App`, print the GPU name, run the render loop.
 
-use app::frame::render_frame;
+// AppKit wrapper methods keep their Objective-C selector names
+// (`setReleasedWhenClosed`, …) on purpose.
+#![allow(non_snake_case)]
 
-pub mod app;
+mod app;
+
+use app::{App, frame::render_frame};
 
 fn main() {
     let app = App::new("00 - Window", 800.0, 600.0);
