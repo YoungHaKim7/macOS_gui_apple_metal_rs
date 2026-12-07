@@ -1,0 +1,4 @@
+[profile.debug]
+debug = "line-tables-only"   # function names + file:line for symbolication
+split-debuginfo = "packed"   # emit target/release/lighting.dSYM
+strip = "none"               # never strip the symbol table
