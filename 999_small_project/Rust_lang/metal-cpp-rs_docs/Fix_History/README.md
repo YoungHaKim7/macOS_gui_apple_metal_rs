@@ -1,3 +1,131 @@
+# (261208) final
+
+Checking the full-size grabs for the collisions noticed on the final contact sheets:
+- **`065` (Reaction-Diffusion):** title collides with `"9-POINT LAPLACIAN - DT 1.0"` — scaling the title down to fit with a clear gap.
+- **`090` (Piano):** `"C4"`/`"C5"` sit across the bottom border of the white keys — nudging them up inside the keys.
+- **`097` (Color Mixer):** `"MIXED COLOR"` overlaps the bottom of the large `#RRGGBB` readout — repositioning both inside the preview swatch.
+- **`098` (Maze Solver):** `"MAZE SOLVER"` collides with `"STATE: BFS"`, `"FRONTIER"` collides with the `"PATH"` swatch, and `"OUT"` overhangs the exit cell — switching to measured spacing and fitting `"OUT"` inside its cell.
+- **`086` (Minesweeper)** and **`077` (Value Noise)** are actually clean at full resolution (the shader's green/gray/white terrain blobs match its spec).
+
+Applying these four layout fixes now (and checking `044`'s top rail margin), then moving straight into the library work: MRR ownership audit, live ObjC-runtime selector tests, and enum/coverage reconciliation against upstream `metal-cpp` 382.5.3.
+
+All five visual polish fixes (`044`, `065`, `090`, `097`, `098`) are built and verified in fresh grabs — clean spacing everywhere.
+
+Moving to the library audit and `metal-cpp` alignment next:
+1. Full MRR ownership audit across every wrapper method in `src/`.
+2. Live Objective-C runtime selector verification test covering `src/**/*.rs`.
+3. Enum repr/constant alignment, macro exports, and `metal-cpp` 382.5.3 updates/gap documentation.
+
+The MRR ownership audit caught four real bugs right away — plus a likely class of out-parameter bugs to check next:
+
+1. **`src/metal/mod.rs` — `MTLCreateSystemDefaultDevice`**: marked `NS_RETURNS_RETAINED` (+1), yet wrapped with `Strong::from_retain` (leaking a +1 retain on every call).
+2. **`src/metal/capture.rs` — `newCaptureScope` & `newCaptureScopeWithCommandQueue`**: both `new*` selectors return +1, yet wrapped with `Strong::from_retain` (leaking every capture scope).
+3. **`src/metal/capture.rs` (`startCapture`) & `src/metal/pipeline.rs` (`serializeToURL`)**: calling `Strong::from_transfer` inside `error:` methods — inspecting now, because Objective-C `NSError **` out-parameters are autoreleased (+0), so `from_transfer` would over-release on error.
+
+Checking all `NSError **` out-parameter handling across `src/` now.
+
+Found an even more serious bug in the ownership/selector audit — in `src/metal/device.rs:510`, `newBufferWithBytesNoCopy` uses a nonexistent 5-colon selector (`newBufferWithBytesNoCopy:length:options:alignment:deallocator:`) while calling `send4` and passing an integer `alignment` in the `deallocator` block slot. Also caught:
+- All 12 `NSError **` out-parameters across `device.rs`, `shader.rs`, `capture.rs`, and `pipeline.rs` use `Strong::from_transfer(err)` on `__autoreleasing` (+0) pointers — a live double-free on any Metal error.
+- `NSAutoreleasePool::drain(&self)` releases the pool without consuming `Strong`, causing a double-release on drop.
+- `send_f32` routes `f32` through `objc_msgSend_fpret` on `x86_64`, where `_fpret` is only for `long double` (`st(0)`), not `float` (`xmm0`).
+
+Running a full selector colon-count / arity check and SDK header check across every `send*` call in `src/` before fixing them together.
+
+The live Objective-C runtime check just scanned all 772 `(type, selector)` pairs across 69 wrapper types. Every class/protocol resolves, and 744 selectors passed immediately. Of the remaining 28:
+- 26 are on abstract Metal base classes (`MTLCommandBufferDescriptor`, `MTLRenderPassAttachmentDescriptor`) whose implementations live in private subclasses.
+- **2 look like real selector bugs**: `MTLDevice::newBufferWithBytesNoCopy` (caught above) and `MTLCommandBuffer::insertDebugSignpost:` (which may belong to `MTLCommandEncoder`, not `MTLCommandBuffer`).
+
+Checking `MTLCommandBuffer.h` and live instances of `MTLCommandBuffer` and `MTLCommandBufferDescriptor` now.
+
+Confirmed both findings from the live runtime and SDK headers:
+- `MTLCommandBuffer` (`AGXG16XFamilyCommandBuffer`) does **not** respond to `insertDebugSignpost:` — that selector only exists on `MTLCommandEncoder` / `MTL4CommandEncoder`.
+- `MTLCommandBufferDescriptor` (`_MTLCommandBufferDescriptor`) and `MTLRenderPassAttachmentDescriptor` (`MTLRenderPassColorAttachmentDescriptorInternal`) implement all 26 remaining selectors on their private subclasses.
+- Also spotted two more safety/ownership issues in `src/foundation.rs`: `NSString::UTF8String` passed a null pointer straight to `CStr::from_ptr` on a nil string, and `NSString::from_str` relied on an active autorelease pool instead of allocating +1 directly via `alloc`+`initWithCString:encoding:`.
+
+Applying all of the verified ownership, selector, and ABI fixes across `objc_abi.rs`, `foundation.rs`, `metal/mod.rs`, `metal/capture.rs`, `metal/device.rs`, `metal/shader.rs`, `metal/pipeline.rs`, and `metal/command_buffer.rs` now.
+
+Ownership, selector, and ABI fixes are in across `objc_abi.rs`, `foundation.rs`, `metal/mod.rs`, `metal/capture.rs`, `metal/device.rs`, `metal/shader.rs`, `metal/pipeline.rs`, and `metal/command_buffer.rs` — plus `objc_class!`, `sel!`, and `class!` are now exported publicly and `examples/gui/appkit.rs` uses them directly. `cargo test` (9/9) and `cargo check --example 001_hello_window` are green.
+
+Next: compiler-verified ABI check of `src/metal/enums.rs` and `src/metal/types.rs` against the installed macOS 27 Metal SDK headers, then adding live ObjC runtime selector + ownership regression tests.
+
+Compiler-verified all 84 enums and 14 structs against `clang++` + macOS 27 SDK:
+- All 14 struct `(size, align)` layouts match 100%.
+- 81/84 enums match; fixing the 3 signedness mismatches (`MTLSamplerReductionMode` `i64→u64`, `MTLShaderValidation` `u64→i64`, `MTLForwardProgressUsage` `u64→i64`).
+
+Checking whether macOS 26/27 added any new variants to those 84 existing enums before updating `src/metal/enums.rs`.
+
+Updated `src/metal/enums.rs` (3 repr fixes + missing `PixelFormatRG32Uint/Sint/Float` — `clang++` re-check shows 84/84 enums and 14/14 structs matching macOS 27 SDK) and documented the exact coverage scope vs upstream `metal-cpp` 382.5.3 in `src/lib.rs`.
+
+Next: adding live ObjC runtime selector/arity verification and ownership/ABI regression tests to `tests/apple_tests.rs`.
+
+All 15 tests (3 unit + 12 integration) pass with zero warnings, including:
+- Live ObjC runtime verification of all 69 wrapper types and 770+ `(type, selector, arity)` pairs (`all_selectors_and_classes_exist_in_objc_runtime`).
+- Ownership and ABI regressions: shader-error `NSError **` retention across autorelease pool drain, `NSString::nil()` UTF-8/Display safety, `autoreleasepool` panic unwinding + `NSAutoreleasePool::drain`, `MTLCaptureScope` ownership + `newBufferWithBytesNoCopy`, and all 14 struct + enum layouts.
+
+Running the final full gate on Rust 1.100.1 now: `cargo fmt`, `cargo clippy -D warnings` (all-features and no-default-features), `cargo test`, building all 100 examples, and re-running the 100-example survey + 43-scenario input suite.
+
+Full 100-example survey against the rebuilt binaries passed (`failed: 0 of 100`, 100 grabs). Running the 43-scenario input suite next to confirm interactive behavior is still completely green after the library changes.
+
+Everything is verified and green on **Rust 1.100.1** (edition 2024). Here is a summary of what was audited, fixed, and verified across both the core `metal-cpp-rs` Objective-C ABI library and the 100 Metal GUI examples.
+
+---
+
+### 1. Core `metal-cpp-rs` Library (ABI, Ownership, Selectors, Enums)
+
+- **MRR ownership fixes** (verified against Apple's macOS 27 SDK headers):
+  - All 12 `error:(__autoreleasing NSError **)` out-parameters across [src/metal/device.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/device.rs), [src/metal/shader.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/shader.rs), [src/metal/capture.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/capture.rs), and [src/metal/pipeline.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/pipeline.rs) previously used `Strong::from_transfer(err)` on autoreleased (`+0`) error pointers (a live double-free when any Metal call populated `NSError`). Switched all 12 to `Strong::from_retain(err)`.
+  - [src/metal/mod.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/mod.rs): `MTLCreateSystemDefaultDevice` (`NS_RETURNS_RETAINED` in `MTLDevice.h`) switched from `Strong::from_retain` to `Strong::from_transfer`.
+  - [src/metal/capture.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/capture.rs): `newCaptureScope` and `newCaptureScopeWithCommandQueue` (`new*` selectors, `+1`) switched from `Strong::from_retain` to `Strong::from_transfer`.
+  - [src/foundation.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/foundation.rs):
+    - `NSAutoreleasePool::drain` changed from `&self` to taking `Strong<NSAutoreleasePool>` by value via `into_raw()` (under MRR, `-drain` releases the pool, so `&self` double-released on drop).
+    - `NSString::from_str` allocates `+1` directly via `alloc` + `initWithCString:encoding:` instead of relying on an active autorelease pool.
+    - `NSString::UTF8String` now returns `c""` when `self` is nil instead of passing `NULL` to `CStr::from_ptr`.
+  - [src/blocks.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/blocks.rs): rewritten with a reference-counted `Env` so stack blocks and every `_Block_copy` share ownership and free the Rust closure exactly once (fixing the prior double-free / leak hazards).
+- **Selector & ABI fixes**:
+  - [src/metal/device.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/device.rs): fixed `MTLDevice::newBufferWithBytesNoCopy`, which previously sent the nonexistent 5-colon selector `"newBufferWithBytesNoCopy:length:options:alignment:deallocator:"` with `send4` and passed an integer `alignment` into the `deallocator` block slot. Now sends `"newBufferWithBytesNoCopy:length:options:deallocator:"` with `deallocator: Raw`.
+  - [src/metal/command_buffer.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/command_buffer.rs): removed `MTLCommandBuffer::insertDebugSignpost` (that selector exists only on `MTLCommandEncoder`, not `MTLCommandBuffer`).
+  - [src/objc_abi.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/objc_abi.rs):
+    - Fixed `send_f32` to dispatch via `send::<f32>` on both `aarch64` and `x86_64` (per `<objc/message.h>`, `objc_msgSend_fpret` on `x86_64` is only for x87 `long double`, not `float`).
+    - Added an RAII drop guard to `autoreleasepool` so unwinding always pops the pool.
+    - Added `impl<T: Obj> Clone for Strong<T>` (`objc_retain`).
+    - Exported `objc_class!`, `class!`, and `sel!` publicly (`#[macro_export]`), and updated [examples/gui/appkit.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/gui/appkit.rs) to use them directly instead of duplicating them.
+- **Enums, structs, and macOS 27 / `metal-cpp` 382.5.3 alignment**:
+  - Verified all **84 enums** and **14 `#[repr(C)]` structs** against `clang++` and the macOS 27 Metal SDK headers: fixed 3 repr signedness mismatches (`MTLSamplerReductionMode` `i64→u64`, `MTLShaderValidation` `u64→i64`, `MTLForwardProgressUsage` `u64→i64`) and added missing `MTLPixelFormat::{PixelFormatRG32Uint, PixelFormatRG32Sint, PixelFormatRG32Float}` in [src/metal/enums.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/metal/enums.rs). All 84 enum reprs and 14 struct `(size, align)` layouts now match 100%.
+  - Documented exact coverage and remaining gaps vs upstream `metal-cpp` 382.5.3 in [src/lib.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/lib.rs).
+- **Tests added in [tests/apple_tests.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/tests/apple_tests.rs)**:
+  - `all_selectors_and_classes_exist_in_objc_runtime`: scans `src/**/*.rs` at test time and verifies all 69 ObjC wrapper types and 770+ `(type, selector, sendN arity)` pairs directly against the live macOS Objective-C runtime.
+  - Ownership/ABI regression tests: `shader_compile_error_retains_autoreleased_nserror`, `nil_nsstring_utf8_and_display_are_safe`, `autoreleasepool_pops_on_panic_and_nsautoreleasepool_drain_is_safe`, `capture_scope_and_buffer_no_copy_abi`, `struct_and_enum_layouts_match_apple_abi`.
+
+---
+
+### 2. 100 Metal GUI Examples
+
+- Fixed the shared runtime ([examples/gui/mod.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/gui/mod.rs), [examples/gui/appkit.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/gui/appkit.rs), [examples/gui/font.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/gui/font.rs)):
+  - Matched `Vertex` stride (32 bytes) to MSL's `float2` + `float4` layout (fixing the broken/garbled rendering across the gallery).
+  - Enabled 4× MSAA (`MTLTextureType2DMultisample` + resolve target), pixel-snapped bitmap glyphs with automatic width fitting (`fitted_size` / `text_center_in`), 1.5-device-pixel stroke floor, dotted zero glyph, AppKit activation/menu/init ownership fixes, and canvas-unit coordinates in `Frame::canvas` + all 18 custom shaders.
+- Fixed per-example layout, shader, and input bugs across the gallery — including the final visual polish on [examples/044_billiards.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/044_billiards.rs), [examples/065_reaction_diffusion.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/065_reaction_diffusion.rs), [examples/090_piano.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/090_piano.rs), [examples/097_color_mixer.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/097_color_mixer.rs), and [examples/098_maze_solver.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/examples/098_maze_solver.rs) (plus earlier input fixes on `001`, `057`, `080`, `081`, `085`, `091`, `092`, `093`, `096`, etc.).
+
+---
+
+### 3. Final Verification Results (`rustc 1.100.1`)
+
+- `cargo fmt --all -- --check`: **pass** (exit 0)
+- `cargo clippy --all-features --all-targets -- -D warnings`: **pass** (exit 0)
+- `cargo clippy --no-default-features --all-targets -- -D warnings`: **pass** (exit 0)
+- `cargo test --all-features`: **15 passed, 0 failed** (3 unit tests in `blocks.rs` + 12 integration tests in `tests/apple_tests.rs`)
+- Full 100-example survey (`target/scratch/survey.sh` on freshly rebuilt binaries): **100 / 100 passed** (`failed: 0 of 100`, 100 PNG grabs)
+- 43 interactive input scenarios (`target/scratch/inputs.sh` on freshly rebuilt binaries): **43 / 43 exit 0**, ~50–59 fps, zero runtime errors
+
+---
+
+### 4. Known Scope Boundaries & Limitations
+
+- **Upstream `metal-cpp` 382.5.3 coverage**: Core Foundation, QuartzCore, and Metal 1–3 (69 classes/protocols, 84 enums, plus macOS 26/27 enum variants and `MTLTexture::minLOD`) are wrapped. The Metal 4 `MTL4*` namespace, `MetalFX`, ray-tracing acceleration structures / intersection tables, mesh-shader / indirect command buffers, residency sets, and `MTLBinaryArchive` `add*` builders are not wrapped yet (documented in [src/lib.rs](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/src/lib.rs)).
+- **`Ref<T>` lifetime**: Like `metal-cpp`'s raw `T*`, `Ref<T>` is a `Copy` non-owning pointer without a Rust lifetime tied to its owner or autorelease pool; callers must keep the owner or pool alive while using it.
+- **Display verification**: Screen-capture permission is not enabled in this environment, so visual checks were performed via GPU drawable readback PNGs rather than OS window-compositor screenshots; macOS cooperative activation also means a launched example only takes foreground focus when started from the active app.
+- Your existing edits in [.github/workflows/rust.yml](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/.github/workflows/rust.yml) and [.taplo.toml](/Users/gy/my_projects/Rust_lang/metal-cpp-rs/.taplo.toml) were left untouched, and no git commit/push was made.
+
+
 # (261201)list-continuation line beginning with >16-byte, which Markdown reads as a blockquote. Rephrasing it:
 
 - Reading `blocks.rs` in full to fix the lints turned up more than style issues. The clippy items are real but small:
